@@ -4,14 +4,20 @@ using UnityEngine;
 [RequireComponent(typeof(Rigidbody))]
 public class Ruchomaplatforma : MonoBehaviour
 {
-    [Header("Ruch platformy")]
+    [Header("Predkosc platformy")]
     public float speed = 2f;
 
+    [Header("Ruch gora - dol (Y)")]
     public bool moveUpDown = true;
     public float height = 3f;
 
+    [Header("Ruch przod - tyl (Z)")]
     public bool moveForwardBack = false;
     public float distance = 3f;
+
+    [Header("Ruch lewo - prawo (X)")]
+    public bool moveLeftRight = false;
+    public float sideDistance = 3f;
 
     private Rigidbody rb;
     private Vector3 startPos;
@@ -24,10 +30,12 @@ public class Ruchomaplatforma : MonoBehaviour
     private void Awake()
     {
         rb = GetComponent<Rigidbody>();
+
         rb.isKinematic = true;
         rb.useGravity = false;
         rb.interpolation = RigidbodyInterpolation.Interpolate;
-        rb.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+        rb.collisionDetectionMode =
+            CollisionDetectionMode.ContinuousSpeculative;
     }
 
     private void Start()
@@ -40,18 +48,30 @@ public class Ruchomaplatforma : MonoBehaviour
     {
         movementTime += Time.fixedDeltaTime;
 
-        float y = moveUpDown ? Mathf.Sin(movementTime * speed) * height : 0f;
-        float z = moveForwardBack ? Mathf.Sin(movementTime * speed) * distance : 0f;
+        float movement = Mathf.Sin(movementTime * speed);
+
+        float x = moveLeftRight
+            ? movement * sideDistance : 0f;
+
+        float y = moveUpDown
+            ? movement * height : 0f;
+
+        float z = moveForwardBack
+            ? movement * distance : 0f;
 
         Vector3 targetPosition = new Vector3(
-            startPos.x,
+            startPos.x + x,
             startPos.y + y,
             startPos.z + z
         );
 
         PlatformDelta = targetPosition - lastPosition;
-        PlatformVelocity = PlatformDelta / Time.fixedDeltaTime;
+
+        PlatformVelocity =
+            PlatformDelta / Time.fixedDeltaTime;
+
         rb.MovePosition(targetPosition);
+
         lastPosition = targetPosition;
     }
 }

@@ -1,5 +1,6 @@
 using UnityEngine;
 using TMPro;
+using System.Collections;
 
 public class Levelfinish : MonoBehaviour
 {
@@ -21,6 +22,10 @@ public class Levelfinish : MonoBehaviour
 
     [Range(0f, 1f)]
     public float finishSoundVolume = 0.8f;
+
+    [Header("Finish Settings")]
+    [Min(0f)]
+    public float finishPanelDelay = 1.5f;
 
     private AudioSource audioSource;
     private bool finished = false;
@@ -48,6 +53,12 @@ public class Levelfinish : MonoBehaviour
 
         finished = true;
 
+        Debug.Log("Gracz dotarl do mety!");
+
+        // Uruchomienie konfetti
+        PlayFinishEffect();
+
+        // Odblokowanie kolejnego poziomu
         UnlockNextLevel();
 
         // Zatrzymanie licznika czasu
@@ -79,37 +90,78 @@ public class Levelfinish : MonoBehaviour
             rb.angularVelocity = Vector3.zero;
         }
 
-        // Uruchomienie efektu czasteczkowego
-        PlayFinishEffect();
-
         // Odtworzenie dzwieku mety
         PlayFinishSound();
 
-        // Wyswietlenie liczby monet
+        // Aktualizacja liczby monet
         UpdateFinishCoins();
 
-        // Pokazanie panelu mety
+        // Wyswietlenie panelu z opoznieniem
+        StartCoroutine(ShowFinishPanel());
+    }
+
+    private IEnumerator ShowFinishPanel()
+    {
+        yield return new WaitForSecondsRealtime(
+            finishPanelDelay
+        );
+
         if (levelCompletePanel != null)
             levelCompletePanel.SetActive(true);
 
         Cursor.visible = true;
         Cursor.lockState = CursorLockMode.None;
+
+        Debug.Log("Wyswietlono panel ukonczenia poziomu.");
     }
 
     private void PlayFinishEffect()
     {
         if (finishEffectPrefab == null)
+        {
+            Debug.LogWarning(
+                "Nie przypisano Finish Effect Prefab!"
+            );
             return;
+        }
 
         Vector3 effectPosition = transform.position;
 
         if (finishEffectPoint != null)
             effectPosition = finishEffectPoint.position;
 
-        Instantiate(
+        GameObject effect = Instantiate(
             finishEffectPrefab,
             effectPosition,
             Quaternion.identity
+        );
+
+        effect.SetActive(true);
+
+        ParticleSystem[] particles =
+            effect.GetComponentsInChildren<ParticleSystem>(true);
+
+        if (particles.Length == 0)
+        {
+            Debug.LogWarning(
+                "Prefab nie posiada Particle System!"
+            );
+            return;
+        }
+
+        foreach (ParticleSystem particle in particles)
+        {
+            particle.gameObject.SetActive(true);
+
+            var main = particle.main;
+            main.useUnscaledTime = true;
+
+            particle.Play(false);
+        }
+
+        Debug.Log(
+            "Konfetti uruchomione! Pozycja: "
+            + effectPosition
         );
     }
 

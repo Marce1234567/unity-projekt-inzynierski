@@ -1,6 +1,7 @@
 
 using UnityEngine;
 using TMPro;
+using System.Collections;
 
 [RequireComponent(typeof(BoxCollider))]
 public class TutorialTrigger : MonoBehaviour
@@ -17,9 +18,17 @@ public class TutorialTrigger : MonoBehaviour
     [Header("Ustawienia")]
     public bool showOnlyOnce = true;
 
+    [Min(0.1f)]
+    public float displayDuration = 5f;
+
+    public bool hideOnExit = false;
+    public bool hideOnCrawling = true;
+
     private bool playerInside = false;
     private bool wasShown = false;
     private bool completed = false;
+
+    private Coroutine hideCoroutine;
 
     private void Awake()
     {
@@ -32,24 +41,28 @@ public class TutorialTrigger : MonoBehaviour
         if (!other.CompareTag("Player"))
             return;
 
-        // Jesli komunikat byl juz pokazany,
-        // nie pokazuj go ponownie.
         if (showOnlyOnce && wasShown)
             return;
 
         playerInside = true;
         wasShown = true;
+        completed = false;
+
+        if (hideCoroutine != null)
+            StopCoroutine(hideCoroutine);
 
         if (tutorialText != null)
             tutorialText.text = message;
 
         if (tutorialPanel != null)
             tutorialPanel.SetActive(true);
+
+        hideCoroutine = StartCoroutine(HideAfterTime());
     }
 
     private void Update()
     {
-        if (!playerInside || completed)
+        if (!playerInside || completed || !hideOnCrawling)
             return;
 
         bool crawling =
@@ -65,7 +78,6 @@ public class TutorialTrigger : MonoBehaviour
 
         if (crawling)
         {
-            completed = true;
             HideTutorial();
         }
     }
@@ -76,11 +88,34 @@ public class TutorialTrigger : MonoBehaviour
             return;
 
         playerInside = false;
+
+        if (hideOnExit)
+            HideTutorial();
+    }
+
+    private IEnumerator HideAfterTime()
+    {
+        yield return new WaitForSeconds(displayDuration);
+
+        hideCoroutine = null;
         HideTutorial();
     }
 
     private void HideTutorial()
     {
+        completed = true;
+
+        if (hideCoroutine != null)
+        {
+            StopCoroutine(hideCoroutine);
+            hideCoroutine = null;
+        }
+
+        // Nie ukrywaj podpowiedzi innego triggera
+        if (tutorialText != null &&
+            tutorialText.text != message)
+            return;
+
         if (tutorialPanel != null)
             tutorialPanel.SetActive(false);
     }
